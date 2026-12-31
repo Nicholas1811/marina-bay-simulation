@@ -9,7 +9,7 @@ import { rippleNormals } from './textures.js';
 
 const CLEAREST_PM25 = 13.425;
 const HAZIEST_PM25 = 17;
-const CLEAR = { horizon: new Color(0xdcd9cf), zenith: new Color(0x3f7fb8), fog: 0.0016, sun: 3.9 };
+const CLEAR = { horizon: new Color(0xc3d6e2), zenith: new Color(0x2a6fb4), fog: 0.0016, sun: 3.9 };
 const HAZY = { horizon: new Color(0xc4bbab), zenith: new Color(0x9aa5a8), fog: 0.0058, sun: 2.6 };
 
 // Limits a time step, so nothing jumps after the tab was in the background.
@@ -73,7 +73,7 @@ function createSky(sunDirection) {
       void main() {
         vec3 d = normalize(vDirection);
         float up = max(d.y, 0.0);
-        vec3 color = mix(horizon, zenith, smoothstep(0.0, 0.62, up));
+        vec3 color = mix(horizon, zenith, smoothstep(0.0, 0.42, up));
         float toSun = max(dot(d, sunDirection), 0.0);
         color += vec3(1.0, 0.62, 0.3) * (pow(toSun, 6.0) * 0.22 + pow(toSun, 240.0) * 1.6);
         vec2 p = d.xz / (up + 0.16);
@@ -82,6 +82,8 @@ function createSky(sunDirection) {
         color = mix(color, lit, cloud * 0.75 * cloudiness);
         gl_FragColor = vec4(color, 1.0);
         #include <tonemapping_fragment>
+        // Fog is not tone mapped, so meet it at the horizon.
+        gl_FragColor.rgb = mix(horizon, gl_FragColor.rgb, smoothstep(0.0, 0.14, d.y));
         #include <colorspace_fragment>
       }`,
   });
@@ -175,7 +177,7 @@ export function createWorld(container) {
     camera.aspect = width / height;
     camera.setViewOffset(width, height, inset.right / 2, inset.bottom / 2, width, height);
     // Widen the view on tall screens so the bay still fits.
-    camera.fov = width < height ? 58 : 38;
+    camera.fov = width < height ? 74 : 38;
     camera.updateProjectionMatrix();
   };
   new ResizeObserver(resize).observe(container);

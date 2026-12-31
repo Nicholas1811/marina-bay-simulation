@@ -24,7 +24,7 @@ function texture(element, { color = false, repeat } = {}) {
 
 const FACADES = {
   glass: { wall: '#8fa3ad', window: [74, 112, 132], gapX: 0.07, gapY: 0.13, lit: 0.02 },
-  dark: { wall: '#4e565b', window: [40, 56, 66], gapX: 0.12, gapY: 0.18, lit: 0.03 },
+  dark: { wall: '#6b747a', window: [58, 78, 90], gapX: 0.12, gapY: 0.18, lit: 0.03 },
   silver: { wall: '#c9cdca', window: [92, 118, 130], gapX: 0.1, gapY: 0.42, lit: 0.02 },
   stone: { wall: '#d4c8b4', window: [70, 84, 92], gapX: 0.42, gapY: 0.4, lit: 0.03 },
 };
