@@ -12,6 +12,9 @@ const HAZIEST_PM25 = 17;
 const CLEAR = { horizon: new Color(0xdcd9cf), zenith: new Color(0x3f7fb8), fog: 0.0016, sun: 3.9 };
 const HAZY = { horizon: new Color(0xc4bbab), zenith: new Color(0x9aa5a8), fog: 0.0058, sun: 2.6 };
 
+// Limits a time step, so nothing jumps after the tab was in the background.
+export const clampDelta = (seconds) => Math.min(Math.max(seconds, 0), 0.1);
+
 export function supportsWebGL(makeCanvas) {
   try {
     return Boolean(makeCanvas().getContext('webgl2'));
@@ -130,13 +133,13 @@ export function createWorld(container) {
     textureHeight: 768,
     waterNormals: rippleNormals(),
     sunDirection,
-    sunColor: 0xffd9a8,
-    waterColor: 0x12363b,
-    distortionScale: 1.6,
+    sunColor: 0xd8d2c4,
+    waterColor: 0x2c7f86,
+    distortionScale: 1.1,
     fog: true,
   });
   water.rotation.x = -Math.PI / 2;
-  water.material.uniforms.size.value = 5;
+  water.material.uniforms.size.value = 7;
   scene.add(water);
 
   let haze = 1;
@@ -183,9 +186,10 @@ export function createWorld(container) {
   let lowDetail = false;
   let last = null;
   function frame(now) {
-    const seconds = last === null ? 0 : (now - last) / 1000;
+    const elapsed = last === null ? 0 : (now - last) / 1000;
+    const seconds = clampDelta(elapsed);
     last = now;
-    if (!lowDetail && isSlow(seconds)) {
+    if (!lowDetail && isSlow(elapsed)) {
       lowDetail = true;
       renderer.setPixelRatio(1);
       sun.castShadow = false;

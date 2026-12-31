@@ -1,11 +1,27 @@
+import { computeImpact, initialState } from './model.js';
 import { addLandmarks } from './scene/landmarks.js';
+import { addStreets } from './scene/streets.js';
 import { createWorld, supportsWebGL } from './scene/world.js';
 
 const container = document.getElementById('scene');
 
 if (supportsWebGL(() => document.createElement('canvas'))) {
   const world = createWorld(container);
-  addLandmarks(world);
+  const landmarks = addLandmarks(world);
+  const streets = addStreets(world, toggleRoad, landmarks.buildings);
+  let state;
+
+  function apply(next) {
+    state = next;
+    streets.update(state);
+    landmarks.setSolar(state.solarShare);
+    world.setHaze(computeImpact(state).pm25);
+  }
+  function toggleRoad(index) {
+    apply({ ...state, parks: state.parks.map((isPark, i) => (i === index ? !isPark : isPark)) });
+  }
+
+  apply(initialState());
   world.start();
 } else {
   const message = document.createElement('p');

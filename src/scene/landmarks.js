@@ -391,9 +391,9 @@ export function addLandmarks(world) {
   addHelixBridge(batch);
   addFullerton(batch);
   const wheel = addFlyer(scene, batch, materials);
-  batch.addTo(scene);
+  const buildings = batch.addTo(scene);
   world.onFrame((seconds) => {
     wheel.rotation.z += seconds * 0.03;
   });
-  return { setSolar: addSolarPanels(scene, roofSpots) };
+  return { buildings, setSolar: addSolarPanels(scene, roofSpots) };
 }

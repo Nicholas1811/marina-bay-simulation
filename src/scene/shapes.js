@@ -82,12 +82,15 @@ export function createBatch(materials) {
       pieces.get(material).push(piece);
     },
     addTo(parent) {
+      const meshes = [];
       for (const [name, geometries] of pieces) {
         const mesh = new Mesh(mergeGeometries(geometries), materials[name]);
         mesh.castShadow = !materials[name].transparent;
         mesh.receiveShadow = true;
         parent.add(mesh);
+        meshes.push(mesh);
       }
+      return meshes;
     },
   };
 }
