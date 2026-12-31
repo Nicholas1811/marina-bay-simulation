@@ -1,0 +1,6 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #a9bccb; }
+body { font: 15px/1.45 "Avenir Next", "Segoe UI", system-ui, sans-serif; color: #17303a; }
+#scene { position: fixed; inset: 0; }
+#scene canvas { display: block; touch-action: none; }
+.unsupported { max-width: 34rem; margin: 20vh auto; padding: 0 1.5rem; font-size: 1.1rem; }
