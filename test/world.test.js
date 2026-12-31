@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSlowFrameWatcher, supportsWebGL } from '../src/scene/world.js';
+import { createSlowFrameWatcher, fieldOfView, supportsWebGL } from '../src/scene/world.js';
 
 const canvasReturning = (getContext) => () => ({ getContext });
 
@@ -14,6 +14,18 @@ test('WebGL is unsupported when asking for a context throws', () => {
 
 test('WebGL is supported when a context is returned', () => {
   assert.equal(supportsWebGL(canvasReturning(() => ({}))), true);
+});
+
+test('the field of view widens smoothly as the free space narrows', () => {
+  assert.equal(fieldOfView(1104, 900), 38);
+  assert.equal(fieldOfView(2000, 900), 38);
+  assert.equal(fieldOfView(200, 900), 74);
+  let previous = fieldOfView(1200, 900);
+  for (let width = 1190; width >= 300; width -= 10) {
+    const next = fieldOfView(width, 900);
+    assert.ok(next >= previous && next - previous < 2, `jumped from ${previous} to ${next} at ${width}px`);
+    previous = next;
+  }
 });
 
 const feed = (watcher, seconds, times) => Array.from({ length: times }, () => watcher(seconds)).some(Boolean);

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ROAD_NAMES, carCounts, isClick } from '../src/scene/streets.js';
+import { ROAD_NAMES, carCounts, createClickTracker, isClick } from '../src/scene/streets.js';
 import { clampDelta } from '../src/scene/world.js';
 import { planTrees } from '../src/scene/planting.js';
 import { distanceToRoads, isLand } from '../src/scene/layout.js';
@@ -11,6 +11,22 @@ const closed = Array(6).fill(true);
 test('a small movement is a click and a drag is not', () => {
   assert.equal(isClick(3, 3), true);
   assert.equal(isClick(20, 0), false);
+});
+
+test('a drag that returns to its start is not a click', () => {
+  const tracker = createClickTracker();
+  tracker.press(100, 100);
+  tracker.move(250, 100);
+  tracker.move(100, 100);
+  assert.equal(tracker.release(100, 100), false);
+});
+
+test('a steady press is a click, and only once', () => {
+  const tracker = createClickTracker();
+  tracker.press(100, 100);
+  tracker.move(102, 101);
+  assert.equal(tracker.release(102, 101), true);
+  assert.equal(tracker.release(102, 101), false);
 });
 
 test('time steps are limited after the tab was in the background', () => {

@@ -25,6 +25,26 @@ const CLICK_TOLERANCE_PX = 5;
 
 export const isClick = (dx, dy) => Math.hypot(dx, dy) <= CLICK_TOLERANCE_PX;
 
+// A press counts as a click only if the pointer never strayed, so orbiting out
+// and back does not change a road.
+export function createClickTracker() {
+  let start = null;
+  const move = (x, y) => {
+    if (start && !isClick(x - start.x, y - start.y)) start = null;
+  };
+  return {
+    press(x, y) { start = { x, y }; },
+    move,
+    cancel() { start = null; },
+    release(x, y) {
+      move(x, y);
+      const clicked = start !== null;
+      start = null;
+      return clicked;
+    },
+  };
+}
+
 export const carCounts = (parks, total) => roadTraffic(parks).map((share) => Math.round(share * total));
 
 // A slab that follows a road. Texture v runs across it and u runs along it.
@@ -213,21 +233,21 @@ function watchPointer(world, targets, occluders, { onHover, onClick }) {
     return blocker && blocker.distance < hit.distance ? null : targets.indexOf(hit.object);
   };
 
-  let pressed = null;
+  const clicks = createClickTracker();
   let latestMove = null;
   domElement.addEventListener('pointerdown', (event) => {
     // A second finger means a pinch, not a click.
-    pressed = event.isPrimary ? { x: event.clientX, y: event.clientY } : null;
+    if (event.isPrimary) clicks.press(event.clientX, event.clientY);
+    else clicks.cancel();
   });
   domElement.addEventListener('pointerup', (event) => {
-    if (!pressed || !event.isPrimary || event.button !== 0) return;
-    const clicked = isClick(event.clientX - pressed.x, event.clientY - pressed.y);
-    pressed = null;
-    const road = clicked ? roadAt(event) : null;
+    if (!event.isPrimary || event.button !== 0) return;
+    const road = clicks.release(event.clientX, event.clientY) ? roadAt(event) : null;
     if (road !== null) onClick(road);
   });
-  domElement.addEventListener('pointercancel', () => { pressed = null; });
+  domElement.addEventListener('pointercancel', clicks.cancel);
   domElement.addEventListener('pointermove', (event) => {
+    if (event.isPrimary) clicks.move(event.clientX, event.clientY);
     if (event.pointerType === 'mouse' && event.buttons === 0) latestMove = event;
   });
   domElement.addEventListener('pointerleave', () => {

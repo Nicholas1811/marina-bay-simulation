@@ -23,6 +23,18 @@ export function supportsWebGL(makeCanvas) {
   }
 }
 
+const NARROWEST_FOV = 38;
+const WIDEST_FOV = 74;
+const FULL_VIEW_ASPECT = 1104 / 900; // the free space that shows the whole bay at the narrowest view
+
+// Vertical field of view, in degrees, that keeps the bay's full width in the free space.
+export function fieldOfView(freeWidth, height) {
+  const halfHeight = Math.tan(MathUtils.degToRad(NARROWEST_FOV / 2));
+  const needed = MathUtils.radToDeg(2 * Math.atan((halfHeight * FULL_VIEW_ASPECT * height) / freeWidth));
+  if (needed <= NARROWEST_FOV + 1e-6) return NARROWEST_FOV;
+  return Math.min(needed, WIDEST_FOV);
+}
+
 // Returns true once frames have averaged over the limit for a whole window.
 export function createSlowFrameWatcher(limitSeconds = 0.04, windowSeconds = 2) {
   let elapsed = 0;
@@ -115,6 +127,11 @@ export function createWorld(container) {
   controls.maxDistance = 165;
   controls.minPolarAngle = 0.35;
   controls.maxPolarAngle = 1.46;
+  // The towers to the south and west would hide the bay.
+  controls.minAzimuthAngle = Math.PI * 0.27;
+  controls.maxAzimuthAngle = Math.PI * 1.18;
+  controls.update();
+  controls.saveState();
 
   const sunDirection = new Vector3(-0.72, 0.42, -0.5).normalize();
   const sun = new DirectionalLight(0xffe6c4, 3);
@@ -176,12 +193,13 @@ export function createWorld(container) {
     renderer.setSize(width, height);
     camera.aspect = width / height;
     camera.setViewOffset(width, height, inset.right / 2, inset.bottom / 2, width, height);
-    // Widen the view on tall screens so the bay still fits.
-    camera.fov = width < height ? 74 : 38;
+    camera.fov = fieldOfView(Math.max(width - inset.right, 1), height);
     camera.updateProjectionMatrix();
   };
-  new ResizeObserver(resize).observe(container);
-  resize();
+  // Resizing clears the canvas, so it waits until just before the next drawing.
+  let needsResize = true;
+  const requestResize = () => { needsResize = true; };
+  new ResizeObserver(requestResize).observe(container);
 
   const frameListeners = [];
   const isSlow = createSlowFrameWatcher();
@@ -191,6 +209,10 @@ export function createWorld(container) {
     const elapsed = last === null ? 0 : (now - last) / 1000;
     const seconds = clampDelta(elapsed);
     last = now;
+    if (needsResize) {
+      needsResize = false;
+      resize();
+    }
     if (!lowDetail && isSlow(elapsed)) {
       lowDetail = true;
       renderer.setPixelRatio(1);
@@ -214,13 +236,14 @@ export function createWorld(container) {
     setHaze(pm25) {
       targetHaze = MathUtils.clamp((pm25 - CLEAREST_PM25) / (HAZIEST_PM25 - CLEAREST_PM25), 0, 1);
     },
+    resetView: () => controls.reset(),
     refreshShadows() {
       renderer.shadowMap.needsUpdate = true;
     },
     // Keeps the bay centred in the part of the window the panel leaves free.
     setInset(right, bottom) {
       inset = { right, bottom };
-      resize();
+      requestResize();
     },
     start: () => renderer.setAnimationLoop(frame),
   };

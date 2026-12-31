@@ -50,9 +50,9 @@ const panelMarkup = () => `
     <summary>About these numbers</summary>
     <p>These are rough estimates for an illustrative district, not measurements. Buildings produce most of the CO₂ here, so solar and less traffic cut more carbon than trees do. Trees and parks do the most for heat. Haze is exaggerated so you can see air quality change; CO₂ itself is invisible.</p>
     <ul>
-      <li>A tree absorbs ${A.treeCo2KgPerYear} kg of CO₂ a year. Each tree drawn stands for ten.</li>
+      <li>A tree absorbs ${A.treeCo2KgPerYear} kg of CO₂ a year. Each extra tree drawn stands for ten, and each new park adds ${A.treesPerPark} trees.</li>
       <li>Cars drive ${whole(A.vehicleKmPerDay)} km a day in the district. Electric cars are shown in green.</li>
-      <li>Closing a road removes ${percent(A.trafficRemovedByClosure)} of its traffic. The rest moves to other roads.</li>
+      <li>Closing a road removes ${percent(A.trafficRemovedByClosure)} of its traffic. The rest moves to other roads. If all six close, it leaves by roads outside the scene and still counts.</li>
       <li>A petrol car emits ${A.petrolCo2KgPerKm} kg of CO₂ per km. An electric car uses ${A.evKwhPerKm} kWh, and each kWh from the grid emits ${A.gridCo2KgPerKwh} kg.</li>
       <li>Buildings use ${A.buildingGwhPerYear} GWh a year. Solar on every roof supplies ${A.fullSolarGwhPerYear} GWh.</li>
       <li>Fine particles start at ${START.pm25} µg/m³, of which ${A.pm25Traffic} come from traffic.</li>
@@ -68,7 +68,7 @@ const readoutsMarkup = () => `
   ${readout('temp', 'Street temperature', 'data-note="temp"')}
   ${readout('oxygen', 'Oxygen added a year', 'data-note="oxygen"')}`;
 
-export function createUI(root, { onChange, onHoverRoad }) {
+export function createUI(root, { onChange, onHoverRoad, onReset }) {
   root.innerHTML = `
     <section class="panel" aria-label="Controls">${panelMarkup()}</section>
     <dl class="readouts" aria-label="Results">${readoutsMarkup()}</dl>`;
@@ -82,10 +82,16 @@ export function createUI(root, { onChange, onHoverRoad }) {
   roadButtons.forEach((button, index) => {
     button.addEventListener('click', () =>
       onChange({ ...current, parks: current.parks.map((isPark, i) => (i === index ? !isPark : isPark)) }));
-    for (const type of ['pointerenter', 'focus']) button.addEventListener(type, () => onHoverRoad(index));
+    button.addEventListener('pointerenter', (event) => {
+      if (event.pointerType === 'mouse') onHoverRoad(index);
+    });
+    // Keyboard focus only: a tap also focuses, and would leave the highlight on.
+    button.addEventListener('focus', () => {
+      if (button.matches(':focus-visible')) onHoverRoad(index);
+    });
     for (const type of ['pointerleave', 'blur']) button.addEventListener(type, () => onHoverRoad(null));
   });
-  find('.reset').addEventListener('click', () => onChange(initialState()));
+  find('.reset').addEventListener('click', onReset);
 
   return {
     panel: find('.panel'),

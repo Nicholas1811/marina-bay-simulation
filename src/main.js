@@ -10,7 +10,14 @@ if (supportsWebGL(() => document.createElement('canvas'))) {
   const world = createWorld(container);
   const landmarks = addLandmarks(world);
   const streets = addStreets(world, toggleRoad, landmarks.buildings);
-  const ui = createUI(document.getElementById('ui'), { onChange: apply, onHoverRoad: streets.highlight });
+  const ui = createUI(document.getElementById('ui'), {
+    onChange: apply,
+    onHoverRoad: streets.highlight,
+    onReset() {
+      apply(initialState());
+      world.resetView();
+    },
+  });
   let state;
 
   function apply(next) {
